@@ -11,6 +11,7 @@ export type SearchUser = {
     photo: string | null;
     bio: string | null;
     followersCount: number;
+    isFollowing: boolean;
 };
 
 export type SearchUsersResponse = {

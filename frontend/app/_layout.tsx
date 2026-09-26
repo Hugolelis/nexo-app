@@ -41,28 +41,29 @@ function Layout() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Apply the default font globally exactly once. This used to run on every
+  // render of Layout (e.g. whenever AuthContext re-renders), mutating
+  // Text/TextInput.defaultProps.style into a deeper and deeper nested array
+  // each time — on web that eventually confused react-native-web's style
+  // resolution enough to drop unrelated styles (e.g. TextInput height)
+  // a moment after mount.
+  useEffect(() => {
+    if (!fontsLoaded) return;
+    const TextAny = Text as any;
+    const TextInputAny = TextInput as any;
+    if (TextAny.__nexoFontPatched) return;
+    TextAny.__nexoFontPatched = true;
+    const fontStyle = { fontFamily: 'Rajdhani_500Medium' };
+    TextAny.defaultProps = { ...TextAny.defaultProps, style: [fontStyle, TextAny.defaultProps?.style] };
+    TextInputAny.defaultProps = {
+      ...TextInputAny.defaultProps,
+      style: [fontStyle, TextInputAny.defaultProps?.style],
+    };
+  }, [fontsLoaded]);
+
   if (!fontsLoaded || !isMinimumTimeDone || isAuthLoading) {
     return <LoadingScreen />;
   }
-
-  const TextAny = Text as any;
-  const TextInputAny = TextInput as any;
-
-  TextAny.defaultProps = {
-    ...TextAny.defaultProps,
-    style: [
-      { fontFamily: 'Rajdhani_500Medium' },
-      TextAny.defaultProps?.style,
-    ],
-  };
-
-  TextInputAny.defaultProps = {
-    ...TextInputAny.defaultProps,
-    style: [
-      { fontFamily: 'Rajdhani_500Medium' },
-      TextInputAny.defaultProps?.style,
-    ],
-  };
 
   return (
     <SafeAreaProvider>

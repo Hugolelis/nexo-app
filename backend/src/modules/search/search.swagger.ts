@@ -14,13 +14,14 @@ const errorSchema = {
 const searchUserSchema = {
     type: 'object',
     additionalProperties: false,
-    required: ['id', 'username', 'photo', 'bio', 'followersCount'],
+    required: ['id', 'username', 'photo', 'bio', 'followersCount', 'isFollowing'],
     properties: {
         id: { type: 'integer', minimum: 1 },
         username: { type: 'string' },
         photo: { type: ['string', 'null'] },
         bio: { type: ['string', 'null'] },
         followersCount: { type: 'integer', minimum: 0 },
+        isFollowing: { type: 'boolean' },
     },
 };
 
@@ -28,7 +29,7 @@ export const searchUsersSchemaSwagger = {
     schema: {
         tags: ['Search'],
         summary: '/search/users',
-        security: [],
+        security: [{ bearerAuth: [] }],
         querystring: {
             type: 'object',
             additionalProperties: false,
@@ -65,6 +66,7 @@ export const searchUsersSchemaSwagger = {
                 },
             },
             400: errorSchema,
+            401: errorSchema,
         },
     },
 };

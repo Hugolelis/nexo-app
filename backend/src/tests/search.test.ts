@@ -3,10 +3,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 const db = vi.hoisted(() => ({
     user: { findMany: vi.fn(), count: vi.fn() },
+    userFollow: { findMany: vi.fn() },
 }));
 
 vi.mock('../shared/utils/prisma/prisma_conn.js', () => ({
-    default: { user: db.user },
+    default: { user: db.user, userFollow: db.userFollow },
+}));
+
+vi.mock('../shared/middlewares/check_token.js', () => ({
+    checkToken: async (request: any) => {
+        request.user = { id: 1, email: 'viewer@nexo.test', roleId: 1 };
+    },
 }));
 
 import { searchRoutes } from '../modules/search/search.routes.js';
@@ -35,27 +42,30 @@ afterAll(async () => {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    db.userFollow.findMany.mockResolvedValue([]);
 });
 
-describe('Public user search', () => {
-    it('searches username only and returns an exact total', async () => {
-        db.user.findMany.mockResolvedValueOnce([searchUser(1, 'testuser')]);
+describe('Authenticated user search', () => {
+    it('searches username only, excludes the viewer, and returns an exact total', async () => {
+        db.user.findMany.mockResolvedValueOnce([searchUser(2, 'testuser')]);
         db.user.count.mockResolvedValueOnce(7);
 
         const response = await app.inject({
             method: 'GET',
             url: '/api/search/users?q=test',
+            headers: { authorization: 'Bearer token' },
         });
 
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({
             data: [
                 {
-                    id: 1,
+                    id: 2,
                     username: 'testuser',
-                    photo: '/avatars/1.png',
+                    photo: '/avatars/2.png',
                     bio: 'Bio testuser',
                     followersCount: 5,
+                    isFollowing: false,
                 },
             ],
             total: 7,
@@ -65,6 +75,7 @@ describe('Public user search', () => {
 
         const query = db.user.findMany.mock.calls[0]![0];
         expect(query.where).toEqual({
+            id: { not: 1 },
             activate: true,
             deletedAt: null,
             blockedUser: null,
@@ -74,10 +85,40 @@ describe('Public user search', () => {
         expect(db.user.count).toHaveBeenCalledWith({ where: query.where });
     });
 
+    it('flags results the viewer already follows', async () => {
+        db.user.findMany.mockResolvedValueOnce([searchUser(2, 'alice'), searchUser(3, 'alicia')]);
+        db.user.count.mockResolvedValueOnce(2);
+        db.userFollow.findMany.mockResolvedValueOnce([{ followingId: 3 }]);
+
+        const response = await app.inject({
+            method: 'GET',
+            url: '/api/search/users?q=ali',
+            headers: { authorization: 'Bearer token' },
+        });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json().data).toEqual([
+            expect.objectContaining({ id: 2, isFollowing: false }),
+            expect.objectContaining({ id: 3, isFollowing: true }),
+        ]);
+        expect(db.userFollow.findMany).toHaveBeenCalledWith({
+            where: { followerId: 1, followingId: { in: [2, 3] } },
+            select: { followingId: true },
+        });
+    });
+
     it('rejects one-character and implicit empty searches without querying users', async () => {
         const [shortResponse, emptyResponse] = await Promise.all([
-            app.inject({ method: 'GET', url: '/api/search/users?q=a' }),
-            app.inject({ method: 'GET', url: '/api/search/users?q=' }),
+            app.inject({
+                method: 'GET',
+                url: '/api/search/users?q=a',
+                headers: { authorization: 'Bearer token' },
+            }),
+            app.inject({
+                method: 'GET',
+                url: '/api/search/users?q=',
+                headers: { authorization: 'Bearer token' },
+            }),
         ]);
 
         expect(shortResponse.statusCode).toBe(400);
@@ -93,6 +134,7 @@ describe('Public user search', () => {
         const response = await app.inject({
             method: 'GET',
             url: '/api/search/users?suggested=true',
+            headers: { authorization: 'Bearer token' },
         });
 
         expect(response.statusCode).toBe(200);
@@ -102,10 +144,11 @@ describe('Public user search', () => {
             photo: '/avatars/3.png',
             bio: 'Bio popular',
             followersCount: 90,
+            isFollowing: false,
         });
         expect(db.user.findMany).toHaveBeenCalledWith(
             expect.objectContaining({
-                where: { activate: true, deletedAt: null, blockedUser: null },
+                where: { id: { not: 1 }, activate: true, deletedAt: null, blockedUser: null },
                 orderBy: [{ profile: { followersCount: 'desc' } }, { id: 'desc' }],
             }),
         );
@@ -122,6 +165,7 @@ describe('Public user search', () => {
         const response = await app.inject({
             method: 'GET',
             url: '/api/search/users?q=al&cursor=9&limit=2',
+            headers: { authorization: 'Bearer token' },
         });
 
         expect(response.statusCode).toBe(200);

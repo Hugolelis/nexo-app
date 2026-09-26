@@ -16,6 +16,7 @@ function normalizeLimit(limit: number | undefined): number {
 
 export class SearchService {
     static async searchUsers(
+        currentUserId: number,
         query?: string,
         cursor?: string | number,
         limit?: number,
@@ -33,6 +34,7 @@ export class SearchService {
         const normalizedCursor = normalizePrismaCursor(cursor);
         const cursorId = normalizedCursor === undefined ? undefined : Number(normalizedCursor);
         const where: Prisma.UserWhereInput = {
+            id: { not: currentUserId },
             activate: true,
             deletedAt: null,
             blockedUser: null,
@@ -63,12 +65,24 @@ export class SearchService {
 
         const hasMore = users.length > actualLimit;
         const page = users.slice(0, actualLimit);
+
+        const pageIds = page.map((user) => user.id);
+        const followedByViewer =
+            pageIds.length > 0
+                ? await prisma.userFollow.findMany({
+                      where: { followerId: currentUserId, followingId: { in: pageIds } },
+                      select: { followingId: true },
+                  })
+                : [];
+        const followedIds = new Set(followedByViewer.map((follow) => follow.followingId));
+
         const data: SearchUser[] = page.map((user) => ({
             id: user.id,
             username: user.username,
             photo: user.profile?.photo ?? null,
             bio: user.profile?.bio ?? null,
             followersCount: user.profile?.followersCount ?? 0,
+            isFollowing: followedIds.has(user.id),
         }));
 
         return {

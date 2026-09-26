@@ -113,6 +113,7 @@ export default function GamesScreen() {
         <Text style={styles.emptyText}>Nenhum jogo encontrado para "{query}".</Text>
       ) : (
         <FlatList
+          style={styles.list}
           data={games}
           keyExtractor={(item) => String(item.id)}
           numColumns={2}
@@ -170,6 +171,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700',
     marginBottom: 16,
+    flexShrink: 0,
   },
 
   input: {
@@ -181,6 +183,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderWidth: 1,
     borderColor: '#1F2A37',
+    // Without this, once the grid below has enough games to overflow the
+    // screen, flexbox's default min-height:auto lets this shrink down to its
+    // single-line content height (~18px) to make room — even though it has
+    // an explicit height set. Same fix applied to the FlatList itself
+    // (style.list, flex: 1) so it's the one that grows/scrolls instead.
+    flexShrink: 0,
+  },
+
+  list: {
+    flex: 1,
   },
 
   emptyText: {

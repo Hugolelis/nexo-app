@@ -7,9 +7,11 @@ import {
   TextInput,
   ActivityIndicator,
   Pressable,
+  Platform,
 } from 'react-native';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Carousel from '@/components/Carrousel';
 import ActivityCard from '@/components/ActivityCard';
@@ -137,22 +139,32 @@ export default function Home() {
           <>
             <View style={styles.header}>
               <View style={styles.headerContent}>
-                <MaskedView
-                  maskElement={
-                    <View style={styles.maskContainer}>
-                      <Text style={[styles.logoText, { fontSize: 30 }]}>NEXO</Text>
-                    </View>
-                  }
-                >
-                  <LinearGradient
-                    colors={['#20E3FF', '#7DEBFF', '#FFD0E5', '#FF2D7A']}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 0.8, y: 0.5 }}
-                    style={[styles.gradient, { height: 30 * 1.25 }]}
-                  />
-                </MaskedView>
+                {Platform.OS === 'web' ? (
+                  // MaskedView has no real web implementation (it just shows the
+                  // opaque mask element itself) — CSS background-clip gives the
+                  // same gradient-text effect natively on web.
+                  <Text style={[styles.logoText, styles.webGradientText, { fontSize: 30 }]}>NEXO</Text>
+                ) : (
+                  <MaskedView
+                    maskElement={
+                      <View style={styles.maskContainer}>
+                        <Text style={[styles.logoText, { fontSize: 30 }]}>NEXO</Text>
+                      </View>
+                    }
+                  >
+                    <LinearGradient
+                      colors={['#20E3FF', '#7DEBFF', '#FFD0E5', '#FF2D7A']}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 0.8, y: 0.5 }}
+                      style={[styles.gradient, { height: 30 * 1.25 }]}
+                    />
+                  </MaskedView>
+                )}
                 <View style={{ flex: 1 }} />
-                <Pressable onPress={() => router.push('/(tabs)/profile')} style={styles.profileIcon}>
+                <Pressable onPress={() => router.push('/search-users')} style={styles.profileIcon} hitSlop={4}>
+                  <Ionicons name="search" size={18} color={COLORS.nexoBlue} />
+                </Pressable>
+                <Pressable onPress={() => router.push('/(tabs)/profile')} style={[styles.profileIcon, { marginLeft: SPACING.sm }]}>
                   <Text style={styles.profileText}>{initials || '••'}</Text>
                 </Pressable>
               </View>
@@ -272,6 +284,15 @@ const styles = StyleSheet.create({
     fontFamily: FONT.family.display,
     fontWeight: '900',
     letterSpacing: 2,
+  },
+  webGradientText: {
+    color: '#FF2D7A',
+    // @ts-expect-error web-only CSS, unsupported by the RN style types
+    backgroundImage: 'linear-gradient(90deg, #20E3FF, #7DEBFF, #FFD0E5, #FF2D7A)',
+    backgroundClip: 'text',
+    // @ts-expect-error vendor-prefixed web-only CSS
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
   },
   profileIcon: {
     width: 40,
