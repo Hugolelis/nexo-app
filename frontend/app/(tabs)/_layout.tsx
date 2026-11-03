@@ -64,6 +64,9 @@ function CustomTabBar({ state, navigation }: any) {
 export default function TabLayout() {
   return (
     <Tabs
+      // Default ('firstRoute') makes "back" from any hidden screen (e.g. a profile
+      // opened from the user search) jump to Home instead of where the user was.
+      backBehavior="history"
       tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={{
         headerShown: false,

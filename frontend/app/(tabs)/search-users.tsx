@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -42,21 +42,27 @@ export default function SearchUsersScreen() {
   const trimmedQuery = query.trim();
   const tooShort = trimmedQuery.length === 1;
 
+  // Bumped on every new search so a slow, older response can't overwrite (or be
+  // appended to) the results of what the user typed afterwards.
+  const requestId = useRef(0);
+
   const load = useCallback(
     async (q: string) => {
       if (!token) return;
+      const id = ++requestId.current;
       setLoading(true);
       setError(false);
       try {
         const page = q
           ? await searchApi.users(token, { q })
           : await searchApi.users(token, { suggested: true });
+        if (id !== requestId.current) return;
         setUsers(page.data);
         setCursor(page.nextCursor);
       } catch {
-        setError(true);
+        if (id === requestId.current) setError(true);
       } finally {
-        setLoading(false);
+        if (id === requestId.current) setLoading(false);
       }
     },
     [token],
@@ -70,11 +76,13 @@ export default function SearchUsersScreen() {
 
   async function loadMore() {
     if (!token || cursor === null || loadingMore || loading) return;
+    const id = requestId.current;
     setLoadingMore(true);
     try {
       const page = trimmedQuery
         ? await searchApi.users(token, { q: trimmedQuery, cursor })
         : await searchApi.users(token, { suggested: true, cursor });
+      if (id !== requestId.current) return;
       setUsers((prev) => [...prev, ...page.data]);
       setCursor(page.nextCursor);
     } catch {
@@ -181,7 +189,9 @@ export default function SearchUsersScreen() {
                       {item.username}
                     </Text>
                     <Text style={styles.rowMeta} numberOfLines={1} ellipsizeMode="tail">
-                      {item.bio ? item.bio : `${item.followersCount} seguidores`}
+                      {item.bio
+                        ? item.bio
+                        : `${item.followersCount} ${item.followersCount === 1 ? 'seguidor' : 'seguidores'}`}
                     </Text>
                   </View>
 
