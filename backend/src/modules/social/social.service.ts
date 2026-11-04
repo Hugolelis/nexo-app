@@ -291,7 +291,9 @@ export class SocialService {
 
         const libraryEntries = data.length
             ? await prisma.userGame.findMany({
-                  where: { OR: data.map((review) => ({ userId: review.userId, gameId: review.gameId })) },
+                  where: {
+                      OR: data.map((review) => ({ userId: review.userId, gameId: review.gameId })),
+                  },
                   select: { userId: true, gameId: true, status: true },
               })
             : [];

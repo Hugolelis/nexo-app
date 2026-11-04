@@ -113,7 +113,9 @@ async function translateDescriptions(games: IgdbGame[]): Promise<IgdbGame[]> {
     for (const game of games) {
         translated.push({
             ...game,
-            description: game.description ? await translateToPortuguese(game.description) : game.description,
+            description: game.description
+                ? await translateToPortuguese(game.description)
+                : game.description,
         });
     }
     return translated;

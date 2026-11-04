@@ -267,36 +267,41 @@ describe('Me Routes', () => {
             });
 
             expect(response.statusCode).toBe(400);
-            expect(response.json().message).toBe('Este nome de usuário é reservado e não pode ser usado.');
+            expect(response.json().message).toBe(
+                'Este nome de usuário é reservado e não pode ser usado.',
+            );
             expect(prisma.user.update).not.toHaveBeenCalled();
         });
 
-        it.each(['master', 'somethingelse'])(
-            'blocks the master account from changing its username (to %s)',
-            async (newUsername) => {
-                vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
-                    role: { role: 'master' },
-                } as never);
+        it.each([
+            'master',
+            'somethingelse',
+        ])('blocks the master account from changing its username (to %s)', async (newUsername) => {
+            vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+                role: { role: 'master' },
+            } as never);
 
-                const response = await app.inject({
-                    method: 'PUT',
-                    url: '/api/me',
-                    remoteAddress: nextClientAddress(),
-                    headers: { authorization: 'Bearer token' },
-                    payload: { username: newUsername },
-                });
+            const response = await app.inject({
+                method: 'PUT',
+                url: '/api/me',
+                remoteAddress: nextClientAddress(),
+                headers: { authorization: 'Bearer token' },
+                payload: { username: newUsername },
+            });
 
-                expect(response.statusCode).toBe(400);
-                expect(response.json().message).toBe(
-                    'O nome de usuário da conta master não pode ser alterado.',
-                );
-                expect(prisma.user.update).not.toHaveBeenCalled();
-            },
-        );
+            expect(response.statusCode).toBe(400);
+            expect(response.json().message).toBe(
+                'O nome de usuário da conta master não pode ser alterado.',
+            );
+            expect(prisma.user.update).not.toHaveBeenCalled();
+        });
 
         it('lets the master account update its bio without touching the username', async () => {
             vi.mocked(prisma.user.update).mockResolvedValueOnce(
-                meRecord({ username: 'master', profile: profile({ bio: 'Still master' }) }) as never,
+                meRecord({
+                    username: 'master',
+                    profile: profile({ bio: 'Still master' }),
+                }) as never,
             );
 
             const response = await app.inject({
@@ -310,7 +315,16 @@ describe('Me Routes', () => {
             expect(response.statusCode).toBe(200);
             expect(prisma.user.findUnique).not.toHaveBeenCalled();
             expect(prisma.user.update).toHaveBeenCalledWith(
-                expect.objectContaining({ data: { profile: { upsert: { create: { bio: 'Still master' }, update: { bio: 'Still master' } } } } }),
+                expect.objectContaining({
+                    data: {
+                        profile: {
+                            upsert: {
+                                create: { bio: 'Still master' },
+                                update: { bio: 'Still master' },
+                            },
+                        },
+                    },
+                }),
             );
         });
 
@@ -391,7 +405,12 @@ describe('Me Routes', () => {
             expect(prisma.user.update).toHaveBeenCalledWith(
                 expect.objectContaining({
                     data: expect.objectContaining({
-                        profile: { upsert: { create: { photo: null, banner: null }, update: { photo: null, banner: null } } },
+                        profile: {
+                            upsert: {
+                                create: { photo: null, banner: null },
+                                update: { photo: null, banner: null },
+                            },
+                        },
                     }),
                 }),
             );
