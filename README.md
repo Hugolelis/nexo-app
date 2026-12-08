@@ -1,70 +1,89 @@
 # Nexo
 
-Plataforma social de jogos. No Nexo você descobre jogos, organiza sua biblioteca, avalia o que jogou, segue outros jogadores e acompanha o que a comunidade está jogando.
+<div align="left">
 
-O repositório é um monorepo com duas aplicações:
+[![Status](https://img.shields.io/badge/Status-Active-407a50?style=for-the-badge&labelColor=1a1a1a&logoColor=white)]()
+[![Version](https://img.shields.io/badge/Version-2.0.0-0f766e?style=for-the-badge&labelColor=1a1a1a&logoColor=white)]()
+[![License](https://img.shields.io/badge/License-MIT-0f766e?style=for-the-badge&labelColor=1a1a1a&logoColor=white)](LICENSE)
 
-| Pasta | O que é | Tecnologias |
-|---|---|---|
-| [`backend/`](backend) | API REST | Node.js 22, TypeScript, Fastify 5, PostgreSQL 16, Prisma 7 |
-| [`frontend/`](frontend) | App mobile e web | Expo 57, React Native 0.86, Expo Router, TypeScript |
+</div>
 
-## Sumário
+> **Nexo** is a social platform for gamers: discover games, track your library, rate what you played, and follow what your friends are playing. A Fastify + PostgreSQL REST API with an IGDB-backed catalog cache, and an Expo app that runs on iOS, Android, and the web from one codebase.
 
-- [Funcionalidades](#funcionalidades)
-- [Arquitetura](#arquitetura)
-- [Estrutura do repositório](#estrutura-do-repositório)
-- [Pré-requisitos](#pré-requisitos)
-- [Início rápido](#início-rápido)
-- [Backend](#backend)
-- [Frontend](#frontend)
-- [Testes e qualidade](#testes-e-qualidade)
-- [CI/CD](#cicd)
-- [Deploy](#deploy)
-- [Segurança](#segurança)
-- [Contribuindo](#contribuindo)
-- [Licença](#licença)
-- [Documentação adicional](#documentação-adicional)
+---
 
-## Funcionalidades
+<details>
+<summary><strong>Table of Contents</strong></summary>
 
-**Conta e segurança**
-- Cadastro e login por username ou e-mail.
-- Access token curto (15 min por padrão) e refresh token rotativo, com revogação por sessão.
-- Recuperação de senha por e-mail, com token aleatório guardado apenas como hash.
-- Senhas com Argon2.
+- [About](#about)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture & Design Decisions](#architecture--design-decisions)
+- [Getting Started](#getting-started)
+- [Usage](#usage)
+- [API Reference](#api-reference)
+- [Rate Limiting](#rate-limiting)
+- [Testing & CI](#testing--ci)
+- [Deployment](#deployment)
+- [Author](#author)
+- [License](#license)
 
-**Jogos**
-- Catálogo com busca, filtros, paginação e jogos em alta.
-- Dados vindos da IGDB/Twitch e cacheados no PostgreSQL. Se a IGDB cair, a API continua servindo o cache.
-- Página de detalhes com nota agregada, reviews e o estado do jogo para o usuário logado.
+</details>
 
-**Biblioteca pessoal**
-- Status por jogo (quero jogar, jogando, zerado, tentei e abandonado), progresso e favoritos.
-- Listas personalizadas (coleções) com jogos adicionados e removidos individualmente.
+---
 
-**Reviews**
-- Nota e texto publicados imediatamente, com moderação posterior.
-- Denúncia de reviews por outros usuários.
+## About
 
-**Social**
-- Perfil próprio e público, com estatísticas, reviews e listas públicas.
-- Seguir e deixar de seguir, listas de seguidores e seguindo.
-- Busca de usuários por username.
-- Feed de atividade, com descoberta quando o usuário ainda não segue ninguém.
-- Notificações tipadas, com contagem de não lidas.
-- Upload de avatar e banner (JPEG, PNG ou WebP, até 5 MB).
+Game tracking usually lives in spreadsheets or in platforms that only cover one store. Nexo brings the catalog, a personal library, reviews, and a social feed into one place, with the game data pulled from IGDB so nobody has to type it in.
 
-**Administração**
-- Dashboard com métricas, gestão de usuários (bloqueio e desbloqueio), fila de moderação de reviews e tratamento de denúncias.
-- Hierarquia de papéis: usuário, admin e master. O master promove, rebaixa e bane.
-- Log de auditoria das ações administrativas.
+The main technical challenge was depending on a third-party catalog without depending on its uptime: every IGDB result is cached in PostgreSQL and reads always come from the cache, so the app keeps working when IGDB is slow or down. On top of that sits a full account lifecycle (rotating refresh tokens, per-session revocation, password reset) and a role hierarchy for moderation.
 
-## Arquitetura
+Nexo started as a team project; the backend README in [`backend/README.md`](backend/README.md) keeps the full operational reference in Portuguese.
+
+---
+
+## Features
+
+| Capability | Description |
+|---|---|
+| **Accounts** | Sign up and sign in with username or email; Argon2 password hashing |
+| **Sessions** | Short-lived JWT access token (15 min) and a rotating refresh token, with per-session or all-session logout |
+| **Password reset** | Email link with a random token stored only as a hash |
+| **Game catalog** | Search, filters, pagination, and trending games from IGDB, cached in PostgreSQL |
+| **Library** | Per-game status (want to play, playing, completed, tried, abandoned), progress, and favorites |
+| **Custom lists** | User collections with games added and removed individually, public or private |
+| **Reviews** | Score and text published immediately, with after-the-fact moderation and user reports |
+| **Social** | Public profiles with stats, follow/unfollow, user search, and an activity feed with discovery for new users |
+| **Notifications** | Typed notifications with unread count |
+| **Media uploads** | Avatar and banner (JPEG, PNG, or WebP up to 5 MB), validated by magic bytes |
+| **Administration** | Metrics dashboard, user blocking, moderation queue, report handling, and an audit log |
+| **Roles** | User, admin, and master; only master can promote, demote, and ban |
+| **Interactive docs** | OpenAPI contract with Swagger UI at `/docs`, plus a Postman collection |
+
+---
+
+## Tech Stack
+
+**Backend** (`backend/`)
+- **Runtime/Language:** Node.js 22 + TypeScript 5.9
+- **Framework:** Fastify 5
+- **Database/Storage:** PostgreSQL 16 + Prisma 7, local volume for uploads
+- **Auth:** `@fastify/jwt`, Argon2
+- **Key dependencies:** IGDB/Twitch API, Nodemailer (SMTP), Pino, `@fastify/rate-limit`, `@fastify/swagger`
+- **Tooling:** Vitest, Biome, Docker multi-stage
+
+**Frontend** (`frontend/`)
+- **Framework:** Expo 57 + React Native 0.86 + React 19
+- **Routing:** Expo Router (file-based)
+- **Language:** TypeScript
+
+---
+
+## Architecture & Design Decisions
 
 ```
 ┌──────────────────────┐        HTTPS / JSON        ┌──────────────────────┐
-│  App Expo            │ ─────────────────────────▶ │  API Fastify         │
+│  Expo app            │ ─────────────────────────▶ │  Fastify API         │
 │  (iOS, Android, Web) │ ◀───────────────────────── │  /api/*  ·  /docs    │
 └──────────────────────┘                            └─────────┬────────────┘
                                                               │ Prisma
@@ -72,81 +91,96 @@ O repositório é um monorepo com duas aplicações:
                                           ▼                   ▼                  ▼
                                    ┌─────────────┐   ┌────────────────┐   ┌─────────────┐
                                    │ PostgreSQL  │   │ IGDB / Twitch  │   │ SMTP        │
-                                   │ dados+cache │   │ catálogo       │   │ reset senha │
+                                   │ data+cache  │   │ catalog        │   │ reset email │
                                    └─────────────┘   └────────────────┘   └─────────────┘
 ```
 
-- O backend é organizado por feature em `backend/src/modules`, cada uma com rotas, controller, serviço, contratos e documentação Swagger.
-- O contrato da API é publicado em OpenAPI e pode ser explorado no Swagger UI em `/docs`.
-- O frontend usa roteamento baseado em arquivos (Expo Router), com um cliente HTTP central em `frontend/services/api.ts`.
-- Os uploads ficam em `backend/public` (volume persistente). Para mais de uma réplica da API, troque por um object storage compartilhado.
-
-## Estrutura do repositório
-
 ```
-Nexo/
-├── .github/workflows/nexo_ci.yml   # Pipeline de CI (GitHub Actions)
+.
+├── .github/workflows/nexo_ci.yml   # CI pipeline (GitHub Actions)
 ├── backend/
 │   ├── src/
-│   │   ├── modules/                # admin, auth, games, health, library, master,
-│   │   │                           # me, notification, reviews, search, social, users
-│   │   ├── shared/                 # config, erros, middlewares, integrações, utilitários
+│   │   ├── modules/                # One folder per feature: admin, auth, games, health, library,
+│   │   │                           # master, me, notification, reviews, search, social, users
+│   │   ├── shared/                 # config, DTOs, errors, middlewares, infrastructure, integrations
 │   │   ├── scripts/                # sync-games, translate-descriptions
-│   │   └── tests/                  # testes de integração (Vitest)
-│   ├── prisma/                     # schema, migrations e seeds
-│   ├── scripts/                    # deploy, backup, restore e cron
-│   ├── postman/                    # collection da API
+│   │   └── tests/                  # Integration tests (Vitest), one file per module
+│   ├── prisma/                     # Schema, migrations, and seeds
+│   ├── scripts/                    # deploy, backup, restore, cron, Azure Pipelines
+│   ├── postman/                    # API collection
 │   ├── Dockerfile
 │   └── docker-compose.yml
 └── frontend/
-    ├── app/                        # telas (Expo Router)
-    │   ├── (auth)/                 # login e cadastro
-    │   ├── (tabs)/                 # home, busca de usuários, avaliar jogo, perfil
-    │   ├── games/[id].tsx          # detalhe do jogo
-    │   ├── list/[id].tsx           # detalhe de uma lista
-    │   └── social/[username].tsx   # perfil público
-    ├── components/                 # componentes reutilizáveis
-    ├── context/                    # AuthContext e ToastContext
-    ├── services/                   # clientes da API (auth, games, library, me, ...)
-    ├── hooks/ · constants/ · types/
-    └── app.json
+    ├── app/                        # Screens (Expo Router): (auth), (tabs), games/[id], list/[id], social/[username]
+    ├── components/                 # Reusable UI components
+    ├── context/                    # AuthContext and ToastContext
+    ├── services/                   # API clients (auth, games, library, me, social, ...)
+    └── hooks/ · constants/ · types/
 ```
 
-## Pré-requisitos
+Each backend module keeps its own routes, controller, service, interfaces, errors, and Swagger schemas side by side. Larger use cases live in an `application/` folder inside the module, and technical integrations (Prisma, transactions, local storage) live in `shared/infrastructure`.
 
-| Ferramenta | Versão | Para quê |
-|---|---|---|
-| Node.js | 22.12 ou superior | backend e frontend |
-| npm | o que acompanha o Node | gerenciador de pacotes |
-| Docker e Docker Compose | recente | subir API e banco (recomendado) |
-| PostgreSQL | 16 | só se rodar o backend sem Docker |
-| Expo Go, emulador Android ou simulador iOS | — | testar o app em dispositivo (a versão web roda no navegador) |
-| Credenciais Twitch/IGDB | — | sincronizar o catálogo de jogos |
-| Servidor SMTP | — | enviar o link de recuperação de senha |
+**Why this shape:** organizing by feature instead of by layer keeps every change to, say, reviews inside one folder, which matters once there are a dozen domains. Fastify was chosen over Express for lower overhead and native JSON Schema validation, which also feeds the OpenAPI contract, so the docs can't drift from the validation. The IGDB integration is read-through: the API always answers from PostgreSQL and only refreshes from IGDB on an empty search or an expired cache entry, which turns a third-party outage into stale data instead of errors. Refresh tokens are stored per session so a password change can revoke every other device. On the client, the API URL is derived from the host the Expo dev server is reached from, so testing on a phone on the same network needs no configuration.
 
-## Início rápido
+**Known limitations:**
+- Uploads are stored on a local volume (`backend/public`), so the API can't run as more than one replica until that moves to shared object storage.
+- The migration history was squashed into a baseline meant for fresh databases; upgrading an older install needs a hand-written incremental migration.
+- Only the backend has automated tests; the frontend has linting but no test suite.
+- The frontend still has two rate-a-game screens (`rate-game` and `nexo-avaliar-jogo`) from an in-progress redesign.
+- API error messages are in Portuguese.
 
-O caminho mais curto para ver tudo funcionando: API e banco no Docker, app no Expo.
+---
 
-### 1. Suba a API com Docker
+## Getting Started
 
-Crie `backend/.env` (o arquivo não é versionado):
+### Prerequisites
+
+- Node.js 22.12+ (or 24+) and npm
+- Docker and Docker Compose (recommended for the API and database)
+- PostgreSQL 16, only if running the backend without Docker
+- Expo Go, an Android emulator, or an iOS simulator (the web build runs in the browser)
+- Twitch/IGDB credentials, to sync the game catalog
+- An SMTP server, to send password reset links
+
+### Installation
+
+```bash
+git clone https://github.com/Hugolelis/nexo.git
+cd nexo
+```
+
+### Environment Variables
+
+Create `backend/.env` (it is git-ignored). Minimum for a local Docker run:
 
 ```env
 POSTGRES_USER=nexo
-POSTGRES_PASSWORD=uma-senha-local-forte
+POSTGRES_PASSWORD=a-strong-local-password
 POSTGRES_DB=nexo
-DATABASE_URL=postgresql://nexo:uma-senha-local-forte@db:5432/nexo?schema=public
-SECRET=um-segredo-com-pelo-menos-32-caracteres
-
-# Opcionais
-IGDB_CLIENT_ID=
-IGDB_CLIENT_SECRET=
-MASTER_EMAIL=
-MASTER_PASSWORD=
+DATABASE_URL=postgresql://nexo:a-strong-local-password@db:5432/nexo?schema=public
+SECRET=a-secret-with-at-least-32-characters
 ```
 
-Depois:
+| Variable | Default | Description |
+|---|---|---|
+| `DATABASE_URL` | - | PostgreSQL connection string (required) |
+| `SECRET` | - | JWT secret, at least 32 characters; the API refuses to start otherwise (required) |
+| `PORT`, `HOST` | `3000`, `0.0.0.0` | HTTP port and host |
+| `CORS_ORIGINS` | - | Allowed origins, comma-separated (required in production) |
+| `TRUST_PROXY` | - | Trusted proxies or CIDRs |
+| `TOKEN_EXPIRES` | `15m` | Access token lifetime |
+| `REFRESH_TOKEN_EXPIRES` | `7d` | Session lifetime |
+| `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | - | Twitch application credentials for the catalog |
+| `IGDB_CACHE_TTL_MINUTES` | `1440` | Catalog cache lifetime |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | - | Password reset email delivery |
+| `APP_URL` | - | Base URL used in the reset email link |
+| `MASTER_EMAIL`, `MASTER_PASSWORD` | - | Creates the first master user (password with 12+ characters) |
+| `API_BIND_ADDRESS` | `127.0.0.1` | Compose bind address; set `0.0.0.0` only to test from a phone on a trusted network |
+| `EXPO_PUBLIC_API_URL` | derived | Frontend only (`frontend/.env`): overrides the API URL, e.g. to point at a deployed backend |
+
+### Running locally
+
+**1. API and database (Docker):**
 
 ```bash
 cd backend
@@ -154,249 +188,168 @@ docker compose up --build -d
 curl http://127.0.0.1:3000/api/verify/ready
 ```
 
-O Compose sobe o PostgreSQL, aplica migrations e seeds e só então inicia a API em `http://127.0.0.1:3000`. O Swagger fica em `http://127.0.0.1:3000/docs`.
+Compose starts PostgreSQL, runs migrations and seeds, and only then starts the API at `http://127.0.0.1:3000`, with Swagger UI at `/docs`.
 
-### 2. Rode o app
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-No terminal do Expo, pressione `w` para abrir no navegador, `a` para o emulador Android ou `i` para o simulador iOS, ou leia o QR code com o Expo Go.
-
-Em desenvolvimento o app descobre sozinho o endereço da API: usa o mesmo host pelo qual o Expo está sendo acessado, na porta 3000. Para apontar para outro backend, defina `EXPO_PUBLIC_API_URL` (ver [Frontend](#frontend)).
-
-> A API do Compose escuta só em `127.0.0.1`. Para testar em um celular físico, defina `API_BIND_ADDRESS=0.0.0.0` em `backend/.env`, e só faça isso em rede confiável.
-
-## Backend
-
-Referência completa, com todos os endpoints, backup/restore e operação: [`backend/README.md`](backend/README.md).
-
-### Rodando sem Docker
-
-Requer um PostgreSQL 16 acessível. Em `backend/.env`:
-
-```env
-DATABASE_URL=postgresql://usuario:senha@localhost:5432/nexo?schema=public
-SECRET=um-segredo-com-pelo-menos-32-caracteres
-```
+<details>
+<summary>Without Docker</summary>
 
 ```bash
 cd backend
 npm install
-npm run generate        # gera o Prisma Client
-npm run migrate:deploy  # aplica as migrations
-npm run sync:seeds      # papéis, versão e usuário master
-npm run dev             # API com reload em http://localhost:3000
+npm run generate        # Prisma Client
+npm run migrate:deploy  # apply migrations
+npm run sync:seeds      # roles, version, and master user
+npm run dev             # API with reload at http://localhost:3000
 ```
 
-### Variáveis de ambiente
+</details>
 
-| Variável | Obrigatória | Descrição |
-|---|:---:|---|
-| `DATABASE_URL` | sim | Conexão PostgreSQL |
-| `SECRET` | sim | Segredo JWT, mínimo de 32 caracteres |
-| `PORT`, `HOST` | não | Padrão `3000` e `0.0.0.0` |
-| `CORS_ORIGINS` | produção | Origens permitidas, separadas por vírgula |
-| `TRUST_PROXY` | não | Proxies ou CIDRs confiáveis |
-| `TOKEN_EXPIRES` | não | Validade do access token (padrão `15m`) |
-| `REFRESH_TOKEN_EXPIRES` | não | Validade da sessão (padrão `7d`) |
-| `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | catálogo | Aplicação Twitch |
-| `IGDB_CACHE_TTL_MINUTES` | não | Validade do cache (padrão `1440`) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | reset de senha | Envio do e-mail de recuperação |
-| `APP_URL` | reset de senha | URL base usada no link do e-mail |
-| `MASTER_EMAIL`, `MASTER_PASSWORD` | não | Cria o primeiro usuário master (senha com 12+ caracteres) |
-
-A API recusa iniciar com `SECRET` de menos de 32 caracteres. Não há segredos padrão versionados.
-
-### Scripts
-
-| Comando | O que faz |
-|---|---|
-| `npm run dev` | API em modo desenvolvimento, com reload |
-| `npm run build` / `npm start` | Compila e executa o JavaScript compilado |
-| `npm run generate` | Gera o Prisma Client |
-| `npm run migrate -- nome` | Cria e aplica uma migration em desenvolvimento |
-| `npm run migrate:deploy` | Aplica as migrations existentes |
-| `npm run sync:seeds` | Executa os seeds idempotentes |
-| `npm run sync:games` | Sincroniza o catálogo com a IGDB |
-| `npm test` | Testes de integração (Vitest) |
-| `npm run test:coverage` | Testes com cobertura |
-| `npm run format` / `format:check` | Formata ou verifica com Biome |
-| `npm run typecheck` | Checagem de tipos |
-
-### Principais rotas
-
-Todas sob o prefixo `/api`. A lista completa está em [`backend/README.md`](backend/README.md#endpoints) e no Swagger.
-
-| Área | Rotas |
-|---|---|
-| Health | `GET /verify/health`, `GET /verify/ready` |
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` |
-| Conta | `GET, PUT, DELETE /me`, `PUT /me/password` |
-| Jogos | `GET /games`, `/games/search`, `/games/trending`, `/games/:id`, `/games/:id/reviews` |
-| Biblioteca | `GET /library/games`, `/library/favorites`, `/library/lists` e variações de escrita |
-| Reviews | `POST /reviews/game/:gameId`, `PATCH, DELETE /reviews/:id`, `POST /reviews/:id/reports` |
-| Social | `GET /search/users`, `GET /users/:username`, `POST, DELETE /social/:username/follow`, `GET /social/feed` |
-| Notificações | `GET /notification`, `PATCH /notification/read-all` e variações |
-| Admin e master | `/admin/*` (admin ou master), `/master/*` (somente master) |
-
-Há também uma collection do Postman em `backend/postman/nexo-api.postman_collection.json`, já configurada para `http://127.0.0.1:3000/api`.
-
-## Frontend
-
-O app é feito com Expo e roda em iOS, Android e web a partir da mesma base de código.
+**2. App (Expo):**
 
 ```bash
 cd frontend
 npm install
-npm start          # menu interativo do Expo
-npm run android    # abre no Android
-npm run ios        # abre no iOS
-npm run web        # abre no navegador
-npm run lint       # ESLint
+npm start               # then press w (web), a (Android), i (iOS), or scan the QR code with Expo Go
 ```
 
-### Configurando a URL da API
+---
 
-O cliente HTTP (`frontend/services/api.ts`) resolve o endereço da API nesta ordem:
+## Usage
 
-1. `EXPO_PUBLIC_API_URL`, se definida;
-2. o host do servidor Expo atual, na porta 3000 (útil em celular na mesma rede);
-3. `http://localhost:3000/api`.
-
-Para apontar para um backend publicado, crie `frontend/.env`:
-
-```env
-EXPO_PUBLIC_API_URL=https://api.exemplo.com/api
-```
-
-Arquivos enviados (avatar e banner) são servidos pela origem da API, não por `/api`. O app já resolve isso em `resolveMediaUrl`.
-
-### Telas
-
-| Rota | Tela |
-|---|---|
-| `/(auth)/login`, `/(auth)/register` | Entrar e criar conta |
-| `/(tabs)/home` | Início: destaque, carrosséis e atividade |
-| `/(tabs)/search-users` | Busca de usuários |
-| `/(tabs)/nexo-avaliar-jogo`, `/(tabs)/rate-game` | Avaliar um jogo |
-| `/(tabs)/profile`, `/(tabs)/edit-profile` | Perfil próprio e edição |
-| `/games/[id]` | Detalhe do jogo |
-| `/list/[id]` | Detalhe de uma lista |
-| `/social/[username]` | Perfil público de outro usuário |
-
-## Testes e qualidade
-
-Os testes do backend são de integração (Vitest) e rodam contra um PostgreSQL real. Para rodá-los localmente, tenha um banco de teste e exporte as variáveis do CI:
+### Create an account
 
 ```bash
-cd backend
-
-export NODE_ENV=test
-export DATABASE_URL='postgresql://postgres:postgres@localhost:5432/nexo_test?schema=public'
-export SECRET=ci-only-secret-with-at-least-32-characters
-export TOKEN_TYPE=Bearer TOKEN_EXPIRES=15m REFRESH_TOKEN_EXPIRES=7d
-
-npm run migrate:deploy
-npm run sync:seeds
-npm test
+curl -X POST http://127.0.0.1:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username": "hugo", "email": "hugo@example.com", "password": "a-strong-password", "confirmPassword": "a-strong-password"}'
+```
+```json
+{ "tokenType": "Bearer", "token": "eyJhbGciOi...", "refreshToken": "4f9c1e...", "expiresIn": "15m" }
 ```
 
-Um PostgreSQL descartável pode ser criado com:
+### Sign in with username or email
+
+```bash
+curl -X POST http://127.0.0.1:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"identifier": "hugo", "password": "a-strong-password"}'
+```
+
+### Browse trending games
+
+```bash
+curl http://127.0.0.1:3000/api/games/trending
+```
+
+### Add a game to your library
+
+```bash
+curl -X PUT http://127.0.0.1:3000/api/library/games/1942 \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "playing"}'
+```
+
+The full request and response schemas for every route are in Swagger UI at `/docs`, and [`backend/postman/nexo-api.postman_collection.json`](backend/postman/nexo-api.postman_collection.json) captures tokens automatically after register, login, and refresh.
+
+---
+
+## API Reference
+
+All routes are under the `/api` prefix. `/api/admin/*` requires admin or master; `/api/master/*` requires master.
+
+| Area | Method | Endpoint | Description |
+|---|---|---|---|
+| Health | `GET` | `/verify/health`, `/verify/ready`, `/verify/ping` | Liveness, readiness (with PostgreSQL), and ping |
+| Auth | `POST` | `/auth/register`, `/auth/login` | Create account / sign in, returns a session |
+| | `POST` | `/auth/refresh`, `/auth/logout` | Rotate refresh token / revoke one or all sessions |
+| | `POST` | `/auth/forgot-password`, `/auth/reset-password` | Request and consume a reset token |
+| Account | `GET` `PUT` `DELETE` | `/me` | Read, update (JSON or multipart with avatar/banner), or delete the account |
+| | `PUT` | `/me/password` | Change password and revoke other sessions |
+| Games | `GET` | `/games`, `/games/search`, `/games/trending` | Paginated catalog, search, and trending |
+| | `GET` | `/games/:id`, `/games/:id/reviews` | Details (with the user's state when signed in) and approved reviews |
+| Library | `GET` | `/library/games`, `/library/favorites` | User library and favorites |
+| | `PUT` `DELETE` | `/library/games/:gameId` | Upsert or remove a library entry |
+| | `GET` `POST` `PATCH` `DELETE` | `/library/lists`, `/library/lists/:id` | Custom lists |
+| | `PUT` `DELETE` | `/library/lists/:id/games/:gameId` | Add or remove a game from a list |
+| Reviews | `POST` | `/reviews/game/:gameId` | Publish a review |
+| | `PATCH` `DELETE` | `/reviews/:id` | Edit or delete your own review |
+| | `POST` | `/reviews/:id/reports` | Report a review |
+| Social | `GET` | `/users/:username` (+ `/reviews`, `/stats`, `/lists`) | Public profile data |
+| | `GET` | `/search/users` | Search users by username |
+| | `POST` `DELETE` | `/social/:username/follow` | Follow or unfollow |
+| | `GET` | `/social/:username/followers`, `/social/:username/following`, `/social/feed` | Social graph and feed |
+| Notifications | `GET` `PATCH` `DELETE` | `/notification`, `/notification/:id/read`, `/notification/read-all`, `/notification/delete/:id`, `/notification/delete-all` | List, mark as read, and remove |
+| Admin | `GET` | `/admin/dashboard`, `/admin/user-all`, `/admin/reviews`, `/admin/reports` | Metrics, users, moderation queue, and reports |
+| | `POST` `DELETE` `PATCH` | `/admin/users/:id/block`, `/admin/reviews/:id/moderation`, `/admin/reports/:id` | Block users, moderate reviews, resolve reports |
+| Master | `PATCH` | `/master/user/:id/promote`, `/master/user/:id/demote`, `/master/user/:id/ban` | Manage roles and bans |
+
+---
+
+## Rate Limiting
+
+| Scope | Limit |
+|---|---|
+| Global | 300 requests per minute per IP |
+| `POST /auth/register`, `POST /auth/login` | 5 requests per minute |
+| `POST /auth/refresh` | 10 requests per minute |
+| Profile uploads (`PUT /me` with files) | 5 requests per hour |
+
+When a limit is exceeded the API responds with `429 Too Many Requests`.
+
+---
+
+## Testing & CI
+
+Backend tests are integration tests (Vitest) that run against a real PostgreSQL database, one suite per module.
 
 ```bash
 docker run -d --rm --name nexo-test-db \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=nexo_test \
   -p 5432:5432 postgres:16-alpine
+
+cd backend
+export NODE_ENV=test
+export DATABASE_URL='postgresql://postgres:postgres@localhost:5432/nexo_test?schema=public'
+export SECRET=ci-only-secret-with-at-least-32-characters
+npm run migrate:deploy && npm run sync:seeds
+npm test                # or npm run test:coverage
 ```
 
-Antes de abrir um PR, rode o mesmo que o CI roda:
+The [GitHub Actions pipeline](.github/workflows/nexo_ci.yml) runs on pushes to `main` and `develop` and on pull requests to `main`:
 
-```bash
-npm run format:check
-npm run typecheck
-npm test
-npm run build
-npm audit --omit=dev --audit-level=high
-```
-
-Se o `format:check` falhar, `npm run format` corrige automaticamente.
-
-## CI/CD
-
-A pipeline fica em [`.github/workflows/nexo_ci.yml`](.github/workflows/nexo_ci.yml) e roda em pushes para `main` e `develop` e em pull requests para `main`.
-
-| Job | Passos |
+| Job | Steps |
 |---|---|
-| `verify` | `npm ci`, `npm audit` (dependências de produção, severidade alta), `prisma generate`, checagem de formatação, typecheck, migrations em um PostgreSQL 16 vazio, seeds, testes, build e verificação de drift entre migrations e `schema.prisma` |
-| `docker` | Constrói a imagem Docker da API (depois do `verify`) |
+| `verify` | `npm ci`, `npm audit` (production, high severity), Prisma generate, Biome format check, typecheck, migrations on an empty PostgreSQL 16, seeds, tests, build, and a drift check between migrations and `schema.prisma` |
+| `docker` | Builds the API image after `verify` passes |
 
-Se a pipeline falhar:
+An equivalent Azure Pipelines definition lives in `backend/scripts/azure-pipelines.yml`.
 
-- **Formatação:** rode `npm run format` em `backend/` e faça commit.
-- **`npm audit`:** novas vulnerabilidades podem aparecer sem nenhuma mudança no código. As dependências estão com versão exata; atualize os pacotes citados pelo audit e rode os testes.
-- **Drift de migrations:** se você mexeu em `schema.prisma`, crie a migration correspondente com `npm run migrate -- nome`.
+---
 
-Existe ainda um `backend/scripts/azure-pipelines.yml` equivalente para Azure Pipelines.
+## Deployment
 
-## Deploy
-
-O backend é publicado com Docker. O `docker-compose.yml` contém o PostgreSQL, um job de migrations/seeds que precisa concluir antes da API subir, a API (apenas JavaScript compilado) e um perfil `tools` para backup e restore.
+The backend ships as Docker images. `docker-compose.yml` defines PostgreSQL, a migrations/seeds job that must finish before the API starts, the API itself (compiled JavaScript only), and a `tools` profile for backups.
 
 ```bash
 cd backend
-./scripts/deploy.sh             # valida, faz backup, rebuilda e sobe tudo
-./scripts/deploy.sh --pull      # atualiza o checkout Git antes (árvore limpa)
-./scripts/deploy.sh --no-backup # pula o backup (ambientes descartáveis)
+./scripts/deploy.sh             # validate, back up, rebuild, and start everything
+./scripts/deploy.sh --pull      # update the Git checkout first (clean tree only)
+./scripts/deploy.sh --no-backup # skip the backup (throwaway environments)
 ```
 
-O script nunca apaga volumes. Em produção:
+The script never deletes volumes. In production, terminate TLS at the reverse proxy and list it in `TRUST_PROXY`, set `CORS_ORIGINS`, use separate `MIGRATION_DATABASE_URL` (schema owner) and `APP_DATABASE_URL` (DML-only role), and schedule `npm run sync:games:prod` to keep the catalog fresh. Backup, restore, and cron setup are documented in [`backend/README.md`](backend/README.md).
 
-- encerre TLS no reverse proxy ou ingress e informe os proxies em `TRUST_PROXY`;
-- configure `CORS_ORIGINS` com as origens reais do app;
-- use `MIGRATION_DATABASE_URL` (dono do schema) e `APP_DATABASE_URL` (role limitada a DML) separados;
-- agende `npm run sync:games:prod` para manter o catálogo atualizado.
+---
 
-### Backup e restore
+## Author
 
-```bash
-docker compose --profile tools run --rm db-tools
-docker compose --profile tools run --rm db-tools /scripts/restore.sh /backups/nexo_arquivo.sql.gz
-```
+[Hugolelis](https://github.com/Hugolelis)
 
-O restore deve apontar para um banco vazio. Detalhes e agendamento por cron estão em [`backend/README.md`](backend/README.md#backup-e-restore).
+Built together with Guilherme Vicente and [PauloOliver](https://github.com/PauloOliver).
 
-> O baseline de migrations é destinado a bancos novos. Para preservar dados de uma instalação anterior, crie e valide uma migration incremental antes do deploy. Não use `prisma db push` em ambientes persistentes.
+---
 
-## Segurança
+## License
 
-- Senhas com Argon2; tokens de recuperação armazenados somente como hash.
-- Refresh token rotativo com revogação por sessão; trocar a senha revoga as demais sessões.
-- Uploads validados por magic bytes, com nome original ignorado e limite de dois arquivos de 5 MB.
-- Rate limiting, CORS restrito e suporte a proxy confiável configurável.
-- Constraints no banco para nota de review, progresso e contadores, e prevenção de seguir a si mesmo.
-- Credenciais, `.env` e certificados não são versionados.
-
-Encontrou uma vulnerabilidade? Não abra uma issue pública; avise os mantenedores diretamente.
-
-## Contribuindo
-
-1. Crie uma branch a partir de `main` (`feat/...`, `fix/...`).
-2. Faça as mudanças com testes quando alterar o backend.
-3. Rode `npm run format`, `npm run typecheck` e `npm test` em `backend/`, e `npm run lint` em `frontend/`.
-4. Abra um pull request para `main` e aguarde a pipeline passar.
-
-Alterações no `schema.prisma` precisam vir com a migration correspondente.
-
-## Licença
-
-Distribuído sob a licença MIT. Veja o arquivo [`LICENSE`](LICENSE).
-
-## Documentação adicional
-
-- [`backend/README.md`](backend/README.md): API completa, Docker, backup e operação.
-- Swagger UI: `http://localhost:3000/docs` com a API rodando.
-- [`backend/postman/`](backend/postman): collection do Postman.
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for more information.
