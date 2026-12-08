@@ -145,8 +145,8 @@ Each backend module keeps its own routes, controller, service, interfaces, error
 ### Installation
 
 ```bash
-git clone https://github.com/Hugolelis/nexo.git
-cd nexo
+git clone https://github.com/Hugolelis/nexo-app.git
+cd nexo-app
 ```
 
 ### Environment Variables
