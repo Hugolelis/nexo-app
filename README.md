@@ -1,3 +1,5 @@
+<img src="docs/NexoLogo.png" alt="Nexo" width="340">
+
 # Nexo
 
 <div align="left">
