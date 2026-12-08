@@ -25,7 +25,7 @@
 - [Rate Limiting](#rate-limiting)
 - [Testing & CI](#testing--ci)
 - [Deployment](#deployment)
-- [Author](#author)
+- [Authors](#authors)
 - [License](#license)
 
 </details>
@@ -342,11 +342,11 @@ The script never deletes volumes. In production, terminate TLS at the reverse pr
 
 ---
 
-## Author
+## Authors
 
-[Hugolelis](https://github.com/Hugolelis)
-
-Built together with Guilherme Vicente and [PauloOliver](https://github.com/PauloOliver).
+- [Hugolelis](https://github.com/Hugolelis)
+- [vicentgui](https://github.com/vicentgui)
+- [PauloOliver](https://github.com/PauloOliver)
 
 ---
 
