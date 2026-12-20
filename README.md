@@ -1,4 +1,4 @@
-<img src="docs/nexo-logo.svg" alt="Nexo" width="400">
+<img src="docs/nexo-logo.svg" alt="Nexo" width="360">
 
 # Nexo
 
