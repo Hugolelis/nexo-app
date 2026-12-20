@@ -346,11 +346,9 @@ The script never deletes volumes. In production, terminate TLS at the reverse pr
 
 ## Authors
 
-<a href="https://github.com/Hugolelis"><img src="https://github.com/Hugolelis.png?size=96" width="48" height="48" alt="Hugolelis" title="Hugolelis" /></a>
-<a href="https://github.com/vicentgui"><img src="https://github.com/vicentgui.png?size=96" width="48" height="48" alt="vicentgui" title="vicentgui" /></a>
-<a href="https://github.com/PauloOliver"><img src="https://github.com/PauloOliver.png?size=96" width="48" height="48" alt="PauloOliver" title="PauloOliver" /></a>
-
-**[Hugolelis](https://github.com/Hugolelis)** · **[vicentgui](https://github.com/vicentgui)** · **[PauloOliver](https://github.com/PauloOliver)**
+<a href="https://github.com/Hugolelis"><img src="https://github.com/Hugolelis.png?size=144" width="72" height="72" alt="Hugolelis" title="Hugolelis" /></a>
+<a href="https://github.com/vicentgui"><img src="https://github.com/vicentgui.png?size=144" width="72" height="72" alt="vicentgui" title="vicentgui" /></a>
+<a href="https://github.com/PauloOliver"><img src="https://github.com/PauloOliver.png?size=144" width="72" height="72" alt="PauloOliver" title="PauloOliver" /></a>
 
 ---
 
