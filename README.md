@@ -4,9 +4,9 @@
 
 <div align="left">
 
-[![Status](https://img.shields.io/badge/Status-Active-fb923c?style=for-the-badge&labelColor=161616&logoColor=white)]()
-[![Version](https://img.shields.io/badge/Version-1.0.0-2a2a2a?style=for-the-badge&labelColor=161616&logoColor=white)]()
-[![License](https://img.shields.io/badge/License-MIT-2a2a2a?style=for-the-badge&labelColor=161616&logoColor=white)](LICENSE)
+[![Status](https://img.shields.io/badge/Status-Active-2ea44f?style=for-the-badge&labelColor=161616&logoColor=white)]()
+[![Version](https://img.shields.io/badge/Version-1.0.0-fe7d37?style=for-the-badge&labelColor=161616&logoColor=white)]()
+[![License](https://img.shields.io/badge/License-MIT-007ec6?style=for-the-badge&labelColor=161616&logoColor=white)](LICENSE)
 
 </div>
 
@@ -346,28 +346,11 @@ The script never deletes volumes. In production, terminate TLS at the reverse pr
 
 ## Authors
 
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/Hugolelis">
-        <img src="https://github.com/Hugolelis.png?size=100" width="100" alt="Hugolelis" /><br />
-        <sub><b>Hugolelis</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/vicentgui">
-        <img src="https://github.com/vicentgui.png?size=100" width="100" alt="vicentgui" /><br />
-        <sub><b>vicentgui</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/PauloOliver">
-        <img src="https://github.com/PauloOliver.png?size=100" width="100" alt="PauloOliver" /><br />
-        <sub><b>PauloOliver</b></sub>
-      </a>
-    </td>
-  </tr>
-</table>
+<a href="https://github.com/Hugolelis"><img src="https://github.com/Hugolelis.png?size=96" width="48" height="48" alt="Hugolelis" title="Hugolelis" /></a>
+<a href="https://github.com/vicentgui"><img src="https://github.com/vicentgui.png?size=96" width="48" height="48" alt="vicentgui" title="vicentgui" /></a>
+<a href="https://github.com/PauloOliver"><img src="https://github.com/PauloOliver.png?size=96" width="48" height="48" alt="PauloOliver" title="PauloOliver" /></a>
+
+**[Hugolelis](https://github.com/Hugolelis)** · **[vicentgui](https://github.com/vicentgui)** · **[PauloOliver](https://github.com/PauloOliver)**
 
 ---
 
